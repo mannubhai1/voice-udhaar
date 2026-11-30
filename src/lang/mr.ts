@@ -1,0 +1,58 @@
+import type { LanguagePack } from './types';
+
+// Marathi pack. Includes "don" = 2 (REQ-007.1, REQ-009.4) and Marathi command words.
+export const mr: LanguagePack = {
+  code: 'mr',
+  numberWords: {
+    ek: 1, 'एक': 1,
+    don: 2, 'दोन': 2,
+    tin: 3, teen: 3, 'तीन': 3,
+    char: 4, 'चार': 4,
+    pach: 5, paach: 5, 'पाच': 5,
+    saha: 6, 'सहा': 6,
+    saat: 7, 'सात': 7,
+    aath: 8, 'आठ': 8,
+    nau: 9, 'नऊ': 9,
+    daha: 10, 'दहा': 10,
+    vis: 20, 'वीस': 20,
+    tis: 30, 'तीस': 30,
+    chalis: 40, 'चाळीस': 40,
+    pannas: 50, 'पन्नास': 50,
+    saath: 60, 'साठ': 60,
+    sattar: 70, 'सत्तर': 70,
+    ashi: 80, 'ऐंशी': 80,
+    nabbad: 90, 'नव्वद': 90,
+  },
+  numberMultipliers: {
+    sho: 100,
+    'शे': 100,
+    'शंभर': 100,
+    shambhar: 100,
+  },
+  devanagariDigits: {
+    '०': 0, '१': 1, '२': 2, '३': 3, '४': 4,
+    '५': 5, '६': 6, '७': 7, '८': 8, '९': 9,
+  },
+  commands: {
+    yes: ['ho', 'hoy', 'हो', 'होय', 'barobar', 'बरोबर'],
+    no: ['nahi', 'नाही', 'chuk', 'चूक', 'chukiche', 'चुकीचे'],
+    delete: ['kadhun taka', 'काढून टाका', 'kadhun tak', 'काढून टाक'],
+    balanceQuery: ['kiti baaki', 'किती बाकी', 'kiti baki'],
+    paymentVerb: ['dile', 'दिले', 'dilet', 'दिलेत'],
+    newCustomer: ['nava grahak', 'नवीन ग्राहक', 'navin grahak', 'नवा ग्राहक'],
+    addMenu: ['menu madhe', 'मेनूमध्ये', 'मेनू मध्ये'],
+    addOrder: ['liha', 'लिहा', 'joda', 'जोडा', 'add kara', 'ॲड करा'],
+    cancel: ['radd kara', 'रद्द करा'],
+  },
+  connectors: ['ani', 'आणि', ','],
+  currencyUnits: ['rupaye', 'rupaya', 'रुपये', 'रुपया', '₹'],
+  fillerWords: [
+    'chya', 'च्या', 'cha', 'चा', 'chi', 'ची',
+    'nave', 'नावे', 'nav', 'नाव',
+    'var', 'वर',
+    'madhe', 'मध्ये',
+    'khatyat', 'खात्यात',
+    'ni', 'ने', 'ne',
+    'la', 'ला',
+  ],
+};
