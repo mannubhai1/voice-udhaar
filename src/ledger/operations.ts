@@ -1,3 +1,4 @@
+import { transliterateToRoman } from '../parser/translit';
 import { orderAmount } from './balance';
 import type { Customer, Entry, Ledger, MenuItem, OrderLine, Payment } from './types';
 
@@ -105,15 +106,21 @@ export function softDelete(ledger: Ledger, ref: { kind: 'entry' | 'payment'; id:
 }
 
 /** Comparison key for setup names: NFC, lowercase, whitespace collapsed. */
-function nameKey(text: string): string {
+function rawKey(text: string): string {
   return (text ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/** True when `name` equals (case insensitive, any script as typed) the name or a synonym of any item. */
+/** Same key after Devanagari is transliterated, so "अमित" and "Amit" collide (REQ-011). */
+function nameKey(text: string): string {
+  return rawKey(transliterateToRoman(rawKey(text)));
+}
+
+/** True when `name` equals (case insensitive; Devanagari and Roman spellings alike) the name or a synonym of any item. */
 function nameTaken(items: { name: string; synonyms: string[] }[], name: string): boolean {
-  const k = nameKey(name);
-  if (k === '') return false;
-  return items.some((i) => [i.name, ...i.synonyms].some((n) => nameKey(n) === k));
+  const raw = rawKey(name);
+  if (raw === '') return false;
+  const roman = nameKey(name);
+  return items.some((i) => [i.name, ...i.synonyms].some((n) => rawKey(n) === raw || (roman !== '' && nameKey(n) === roman)));
 }
 
 /** REQ-017.4: the machine checks these before asking for confirmation. */
@@ -136,6 +143,19 @@ export class DuplicateNameError extends Error {
   }
 }
 
+/** Extra spellings for a new entity: the typed form (when it differs) and any given synonyms, deduplicated. */
+function buildSynonyms(name: string, typed: string, given: string[]): string[] {
+  const seen = new Set<string>([name.toLowerCase()]);
+  const out: string[] = [];
+  for (const raw of [typed, ...given]) {
+    const s = (raw ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    if (s === '' || seen.has(s.toLowerCase())) continue;
+    seen.add(s.toLowerCase());
+    out.push(s);
+  }
+  return out;
+}
+
 function freshId(prefix: string, used: Set<string>, now: number, start: number): string {
   let n = start;
   let id = `${prefix}-${now}-${n}`;
@@ -150,23 +170,32 @@ function freshId(prefix: string, used: Set<string>, now: number, start: number):
  * Returns a new Ledger with the customer appended (REQ-017). Pure.
  * Throws DuplicateNameError when the name matches an existing customer name or synonym; Error on an empty name.
  */
-export function addCustomer(ledger: Ledger, name: string, now: number): Ledger {
-  const clean = (name ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-  if (clean === '') throw new Error('Empty customer name');
+export function addCustomer(ledger: Ledger, name: string, now: number, synonyms: string[] = []): Ledger {
+  const typed = (name ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (typed === '') throw new Error('Empty customer name');
+  // REQ-011: the stored name is always Roman; the Devanagari spelling is kept as a synonym.
+  const clean = transliterateToRoman(typed).trim() || typed;
   if (customerExists(ledger.customers, clean)) throw new DuplicateNameError('customer', clean);
   const id = freshId('cust', new Set(ledger.customers.map((c) => c.id)), now, ledger.customers.length + 1);
-  return { ...ledger, customers: [...ledger.customers, { id, name: clean, synonyms: [] }] };
+  return { ...ledger, customers: [...ledger.customers, { id, name: clean, synonyms: buildSynonyms(clean, typed, synonyms) }] };
 }
 
 /**
  * Returns a new Ledger with the menu item appended (REQ-017). Pure.
  * Throws DuplicateNameError on an existing name or synonym; Error on an empty name or a non-positive price.
  */
-export function addMenuItem(ledger: Ledger, item: { name: string; price: number }, now: number): Ledger {
-  const clean = (item.name ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
-  if (clean === '') throw new Error('Empty menu item name');
+export function addMenuItem(
+  ledger: Ledger,
+  item: { name: string; price: number; synonyms?: string[] },
+  now: number,
+): Ledger {
+  const typed = (item.name ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (typed === '') throw new Error('Empty menu item name');
+  // REQ-011: menu names are stored in Roman lowercase when given in Devanagari.
+  const roman = transliterateToRoman(typed).trim();
+  const clean = roman === '' ? typed : roman === typed ? typed : roman.toLowerCase();
   if (!Number.isFinite(item.price) || item.price <= 0) throw new Error(`Invalid price: ${item.price}`);
   if (menuItemExists(ledger.menu, clean)) throw new DuplicateNameError('menu_item', clean);
   const id = freshId('item', new Set(ledger.menu.map((m) => m.id)), now, ledger.menu.length + 1);
-  return { ...ledger, menu: [...ledger.menu, { id, name: clean, price: item.price, synonyms: [] }] };
+  return { ...ledger, menu: [...ledger.menu, { id, name: clean, price: item.price, synonyms: buildSynonyms(clean, typed, item.synonyms ?? []) }] };
 }

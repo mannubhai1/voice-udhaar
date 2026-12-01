@@ -90,11 +90,11 @@ export function ConfirmationCard({ pending, ledger, onYes, onNo }: ConfirmationC
             </dd>
           </div>
         )}
-        <div>
+        <div className="card-amount">
           <dt><Label en="Amount" /></dt>
           <dd>₹{data.amount}</dd>
         </div>
-        <div>
+        <div className="card-balance">
           <dt><Label en="New balance" /></dt>
           <dd>₹{data.newBalance}</dd>
         </div>

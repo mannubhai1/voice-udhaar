@@ -242,14 +242,14 @@ export function useVoiceUdhaar(deps: VoiceUdhaarDeps = {}): VoiceUdhaar {
             if (a.kind === 'order' && a.step === 'final') next = commitOrder(next, a.order, now);
             else if (a.kind === 'payment') next = commitPayment(next, a.payment, now);
             else if (a.kind === 'new_customer') {
-              next = addCustomer(next, a.name, now);
+              next = addCustomer(next, a.name, now, a.synonyms);
               const added = next.customers[next.customers.length - 1];
               const orig = a.thenResume;
               if (orig && (orig.kind === 'add_order' || orig.kind === 'payment' || orig.kind === 'balance_query')) {
                 resume = { ...orig, customer: { status: 'resolved', customerId: added.id } };
               }
             }
-            else if (a.kind === 'add_menu_item') next = addMenuItem(next, { name: a.name, price: a.price }, now);
+            else if (a.kind === 'add_menu_item') next = addMenuItem(next, { name: a.name, price: a.price, synonyms: a.synonyms }, now);
             else if (a.kind === 'undo') next = softDelete(next, a.target, now);
             else break;
             ledgerRef.current = next;

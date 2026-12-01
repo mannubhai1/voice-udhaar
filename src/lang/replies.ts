@@ -12,7 +12,6 @@ export interface ReplyParams {
     customer: string;
     itemsText: string;
     amount: number | string;
-    balance: number | string;
     /** When true, the quantityAssumed note is appended (REQ-007). Optional, not a placeholder. */
     quantityAssumed?: boolean;
   };
@@ -21,11 +20,7 @@ export interface ReplyParams {
   repeatQuestion: Record<string, never>;
   listening: Record<string, never>;
   balanceReply: { customer: string; balance: number | string };
-  paymentReadback: {
-    customer: string;
-    amount: number | string;
-    balance: number | string;
-  };
+  paymentReadback: { customer: string; amount: number | string };
   duplicateWarning: { customer: string; minutes: number | string };
   undoEntryReadback: { customer: string; itemsText: string; amount: number | string };
   undoPaymentReadback: { customer: string; amount: number | string };
@@ -56,8 +51,8 @@ type TemplateDef = Required<ReplyTemplate>;
 
 const TEMPLATES: Record<ReplyKeyName, TemplateDef> = {
   orderReadback: {
-    text: '{customer}, {itemsText}, ₹{amount}. Total due ₹{balance}. Is that right?',
-    spoken: '{customer}, {itemsText}, {amount} rupees. Total due {balance} rupees. Is that right?',
+    text: '{customer}, {itemsText}, ₹{amount}. Is that right?',
+    spoken: '{customer}, {itemsText}, {amount} rupees. Is that right?',
   },
   quantityAssumed: {
     text: 'Assuming quantity 1.',
@@ -80,8 +75,8 @@ const TEMPLATES: Record<ReplyKeyName, TemplateDef> = {
     spoken: '{customer} owes {balance} rupees in total.',
   },
   paymentReadback: {
-    text: '{customer} paid ₹{amount}. Total due ₹{balance}. Is that right?',
-    spoken: '{customer} paid {amount} rupees. Total due {balance} rupees. Is that right?',
+    text: '{customer} paid ₹{amount}. Is that right?',
+    spoken: '{customer} paid {amount} rupees. Is that right?',
   },
   duplicateWarning: {
     text: 'You added this same order for {customer} {minutes} minutes ago. Add it again?',

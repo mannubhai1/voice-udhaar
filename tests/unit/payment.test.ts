@@ -86,7 +86,7 @@ describe('REQ-014', () => {
         pending: { kind: 'payment', payment: { customerId: 'cust-rohan', amount: 200 } },
       });
       expect(res.effects).toEqual([
-        { type: 'speak', replyKey: 'paymentReadback', params: { customer: 'Rohan', amount: 200, balance: 300 } },
+        { type: 'speak', replyKey: 'paymentReadback', params: { customer: 'Rohan', amount: 200 } },
       ]);
     });
 

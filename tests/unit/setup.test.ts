@@ -35,8 +35,8 @@ const speaks = (effects: Effect[]) => effects.filter((e) => e.type === 'speak');
 
 /** Mirrors the hook's commit step so tests exercise the real operations. */
 function apply(l: Ledger, a: PendingAction): Ledger {
-  if (a.kind === 'new_customer') return addCustomer(l, a.name, NOW);
-  if (a.kind === 'add_menu_item') return addMenuItem(l, { name: a.name, price: a.price }, NOW);
+  if (a.kind === 'new_customer') return addCustomer(l, a.name, NOW, a.synonyms);
+  if (a.kind === 'add_menu_item') return addMenuItem(l, { name: a.name, price: a.price, synonyms: a.synonyms }, NOW);
   throw new Error('unexpected action');
 }
 
@@ -50,31 +50,33 @@ function setupFlow(text: string, l: Ledger) {
 
 describe('REQ-017', () => {
   describe('new customer in Devanagari, Roman and mixed forms', () => {
-    const cases: [string, string, string][] = [
-      ['Roman', 'Naya customer, Amit', 'Amit'],
-      ['Roman lowercase', 'naya customer amit', 'Amit'],
-      ['Devanagari command, Roman name', 'नया ग्राहक Amit', 'Amit'],
-      ['Devanagari', 'नया ग्राहक अमित', 'अमित'],
-      ['mixed', 'नया customer, अमित', 'अमित'],
-      ['mixed Roman command', 'Naya customer अमित', 'अमित'],
+    const cases: [string, string, string, string[]][] = [
+      ['Roman', 'Naya customer, Amit', 'Amit', []],
+      ['Roman lowercase', 'naya customer amit', 'Amit', []],
+      ['Devanagari command, Roman name', 'नया ग्राहक Amit', 'Amit', []],
+      ['Devanagari', 'नया ग्राहक अमित', 'Amit', ['अमित']],
+      ['mixed', 'नया customer, अमित', 'Amit', ['अमित']],
+      ['mixed Roman command', 'Naya customer अमित', 'Amit', ['अमित']],
     ];
-    for (const [label, text, name] of cases) {
-      it(`[REQ-017] ${label}: "${text}" reads back ${name} and saves only after YES`, () => {
+    for (const [label, text, name, syns] of cases) {
+      const extra = syns.length > 0 ? { synonyms: syns } : {};
+      it(`[REQ-011][REQ-017] ${label}: "${text}" reads back ${name} and saves only after YES`, () => {
         const l = preloadLedger();
         const before = JSON.parse(JSON.stringify(l));
         const { intent, first, second } = setupFlow(text, l);
-        expect(intent).toEqual({ kind: 'new_customer', name });
+        expect(intent).toEqual({ kind: 'new_customer', name, ...extra });
         // Read-back: no write, nothing saved yet.
-        expect(first.state).toEqual({ name: 'confirming', pending: { kind: 'new_customer', name } });
+        expect(first.state).toEqual({ name: 'confirming', pending: { kind: 'new_customer', name, ...extra } });
         expect(commits(first.effects)).toEqual([]);
         expect(first.effects).toEqual([{ type: 'speak', replyKey: 'newCustomerReadback', params: { name } }]);
         expect(l).toEqual(before);
         // YES: exactly one commit.
         expect(second.state).toEqual(idle);
-        expect(commits(second.effects)).toEqual([{ type: 'commit', action: { kind: 'new_customer', name } }]);
-        const next = apply(l, { kind: 'new_customer', name });
+        expect(commits(second.effects)).toEqual([{ type: 'commit', action: { kind: 'new_customer', name, ...extra } }]);
+        const next = apply(l, { kind: 'new_customer', name, ...extra });
         expect(next.customers).toHaveLength(l.customers.length + 1);
         expect(next.customers.at(-1)?.name).toBe(name);
+        expect(next.customers.at(-1)?.synonyms).toEqual(syns);
         expect(l).toEqual(before);
       });
     }
@@ -89,26 +91,27 @@ describe('REQ-017', () => {
   });
 
   describe('add menu item in Devanagari, Roman and mixed forms', () => {
-    const cases: [string, string, string, number][] = [
-      ['Roman', 'Menu mein chai add karo, 15 rupaye', 'chai', 15],
-      ['Devanagari', 'मेनू में चाय जोड़ो 15 रुपये', 'चाय', 15],
-      ['mixed', 'Menu mein चाय add karo, 15 rupaye', 'चाय', 15],
-      ['Devanagari digits', 'menu mein chai add karo, १५ rupaye', 'chai', 15],
+    const cases: [string, string, string, number, string[]][] = [
+      ['Roman', 'Menu mein chai add karo, 15 rupaye', 'chai', 15, []],
+      ['Devanagari', 'मेनू में चाय जोड़ो 15 रुपये', 'chai', 15, ['चाय']],
+      ['mixed', 'Menu mein चाय add karo, 15 rupaye', 'chai', 15, ['चाय']],
+      ['Devanagari digits', 'menu mein chai add karo, १५ rupaye', 'chai', 15, []],
     ];
-    for (const [label, text, name, price] of cases) {
-      it(`[REQ-017] ${label}: "${text}" reads back ${name} at ${price} and saves only after YES`, () => {
+    for (const [label, text, name, price, syns] of cases) {
+      const extra = syns.length > 0 ? { synonyms: syns } : {};
+      it(`[REQ-011][REQ-017] ${label}: "${text}" reads back ${name} at ${price} and saves only after YES`, () => {
         const l = preloadLedger();
         const before = JSON.parse(JSON.stringify(l));
         const { intent, first, second } = setupFlow(text, l);
-        expect(intent).toEqual({ kind: 'add_menu_item', name, price });
-        expect(first.state).toEqual({ name: 'confirming', pending: { kind: 'add_menu_item', name, price } });
+        expect(intent).toEqual({ kind: 'add_menu_item', name, price, ...extra });
+        expect(first.state).toEqual({ name: 'confirming', pending: { kind: 'add_menu_item', name, price, ...extra } });
         expect(commits(first.effects)).toEqual([]);
         expect(first.effects).toEqual([{ type: 'speak', replyKey: 'addMenuReadback', params: { name, price } }]);
         expect(l).toEqual(before);
-        expect(commits(second.effects)).toEqual([{ type: 'commit', action: { kind: 'add_menu_item', name, price } }]);
-        const next = apply(l, { kind: 'add_menu_item', name, price });
+        expect(commits(second.effects)).toEqual([{ type: 'commit', action: { kind: 'add_menu_item', name, price, ...extra } }]);
+        const next = apply(l, { kind: 'add_menu_item', name, price, ...extra });
         expect(next.menu).toHaveLength(l.menu.length + 1);
-        expect(next.menu.at(-1)).toMatchObject({ name, price });
+        expect(next.menu.at(-1)).toMatchObject({ name, price, synonyms: syns });
         expect(l).toEqual(before);
       });
     }

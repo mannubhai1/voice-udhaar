@@ -80,7 +80,7 @@ describe('REQ-021', () => {
         {
           type: 'speak',
           replyKey: 'orderReadback',
-          params: { customer: 'Rohan', itemsText: '2 shikanji', amount: 60, balance: 60, quantityAssumed: false },
+          params: { customer: 'Rohan', itemsText: '2 shikanji', amount: 60, quantityAssumed: false },
         },
       ]);
     }
@@ -91,7 +91,7 @@ describe('REQ-021', () => {
       { id: 'e', customerId: 'cust-rohan', items: [], amount: 100, timestamp: 1, status: 'active' as const },
     ];
     const r = transition(idle, { type: 'INTENT', intent: addOrder({ quantityAssumed: true }) }, ctx({ entries }));
-    expect(r.effects[0]).toMatchObject({ params: { amount: 60, balance: 160, quantityAssumed: true } });
+    expect(r.effects[0]).toMatchObject({ params: { amount: 60, quantityAssumed: true } });
   });
 
   it('[REQ-019] add_order with missing customer asks for the customer name and stays idle', () => {

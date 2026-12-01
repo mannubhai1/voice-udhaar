@@ -26,10 +26,10 @@ export function MicButton({ listening, disabled, onTap, children }: MicButtonPro
       </button>
       {listening ? (
         <div className="mic-status" role="status">
-          <Label en="Sun raha hoon…" />
+          <Label en="Listening…" />
         </div>
       ) : (
-        <div className="mic-status">
+        <div className="mic-status mic-status-idle">
           <Label en="Tap to speak" />
         </div>
       )}

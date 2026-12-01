@@ -7,14 +7,13 @@ describe('REQ-012', () => {
       customer: 'Rohan',
       itemsText: '2 shikanji',
       amount: 60,
-      balance: 160,
     });
-    expect(r.text).toBe('Rohan, 2 shikanji, ₹60. Total due ₹160. Is that right?');
-    expect(r.spoken).toBe('Rohan, 2 shikanji, 60 rupees. Total due 160 rupees. Is that right?');
+    expect(r.text).toBe('Rohan, 2 shikanji, ₹60. Is that right?');
+    expect(r.spoken).toBe('Rohan, 2 shikanji, 60 rupees. Is that right?');
   });
 
   it('[REQ-012] orderReadback appends the quantity-assumed note only when flagged', () => {
-    const base = { customer: 'Rohan', itemsText: '1 water', amount: 20, balance: 20 };
+    const base = { customer: 'Rohan', itemsText: '1 water', amount: 20 };
     const plain = renderReply('orderReadback', base);
     const noted = renderReply('orderReadback', { ...base, quantityAssumed: true });
     const notFlagged = renderReply('orderReadback', { ...base, quantityAssumed: false });
@@ -51,8 +50,8 @@ describe('REQ-025', () => {
   it('[REQ-025] other replies render exact strings', () => {
     expect(renderReply('listening')).toEqual({ text: 'Listening…', spoken: 'Listening' });
     expect(renderReply('balanceReply', { customer: 'Aman', balance: 90 }).text).toBe('Aman owes ₹90 in total.');
-    expect(renderReply('paymentReadback', { customer: 'Aman', amount: 50, balance: 40 }).text).toBe(
-      'Aman paid ₹50. Total due ₹40. Is that right?',
+    expect(renderReply('paymentReadback', { customer: 'Aman', amount: 50 }).text).toBe(
+      'Aman paid ₹50. Is that right?',
     );
     expect(renderReply('duplicateWarning', { customer: 'Aman', minutes: 5 }).text).toBe(
       'You added this same order for Aman 5 minutes ago. Add it again?',

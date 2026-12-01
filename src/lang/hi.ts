@@ -79,5 +79,6 @@ export const hi: LanguagePack = {
     'khate', 'khaate', 'खाते', 'खाता',
     'ne', 'ने',
     'ko', 'को',
+    'liye', 'लिए', 'लिये',
   ],
 };

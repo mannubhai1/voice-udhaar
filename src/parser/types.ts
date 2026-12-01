@@ -21,7 +21,8 @@ export interface ParserContext {
 export type CustomerRef =
   | { status: 'resolved'; customerId: string }
   | { status: 'ambiguous'; candidates: string[] }
-  | { status: 'unknown'; spoken: string }
+  /** `spoken` is Roman (English); `original` holds the Devanagari text when the name was spoken in it. */
+  | { status: 'unknown'; spoken: string; original?: string }
   | { status: 'missing' };
 
 /** One parsed order line. Unit price always comes from the supplied menu (REQ-012.6). */
@@ -47,9 +48,9 @@ export type PaymentIntent = { kind: 'payment'; customer: CustomerRef; amount: nu
 /** REQ-015: remove the newest active record (after confirmation). */
 export type UndoLastIntent = { kind: 'undo_last' };
 /** REQ-017: register a new customer; `name` is the text after the command words. */
-export type NewCustomerIntent = { kind: 'new_customer'; name: string };
+export type NewCustomerIntent = { kind: 'new_customer'; name: string; synonyms?: string[] };
 /** REQ-017: add a menu item with a price (whole rupees, > 0). */
-export type AddMenuItemIntent = { kind: 'add_menu_item'; name: string; price: number };
+export type AddMenuItemIntent = { kind: 'add_menu_item'; name: string; price: number; synonyms?: string[] };
 export type ConfirmYesIntent = { kind: 'confirm_yes' };
 /** Also produced for cancel words in confirming/disambiguating states. */
 export type ConfirmNoIntent = { kind: 'confirm_no' };

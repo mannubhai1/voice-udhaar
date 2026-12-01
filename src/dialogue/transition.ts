@@ -1,6 +1,7 @@
 // DES-010 Dialogue state machine (REQ-010, REQ-012, REQ-020, REQ-021).
 // Pure, total and deterministic: no browser APIs, no clock, no mutation of inputs.
 import { findDuplicate } from '../parser/parse';
+import { hasDevanagari, transliterateToRoman } from '../parser/translit';
 import { customerExists, menuItemExists } from '../ledger/operations';
 import { balance, lastRecords, orderAmount, undoTarget } from '../ledger/balance';
 import type { OrderLine } from '../ledger/types';
@@ -71,9 +72,10 @@ function startNewCustomerPrompt(intent: AddOrderIntent | PaymentIntent): Transit
   const ref = intent.customer;
   if (ref.status !== 'unknown') return null;
   if (intent.kind === 'add_order' && intent.lines.length === 0) return null;
-  const name = titleCase(ref.spoken.trim());
+  const name = titleCase(transliterateToRoman(ref.spoken.trim()));
   if (name === '') return null;
-  const pending: PendingAction = { kind: 'new_customer', name, thenResume: intent };
+  const synonyms = ref.original !== undefined ? [ref.original] : undefined;
+  const pending: PendingAction = { kind: 'new_customer', name, ...(synonyms ? { synonyms } : {}), thenResume: intent };
   return { state: { name: 'confirming', pending }, effects: [speak('newCustomerPrompt')] };
 }
 
@@ -122,7 +124,6 @@ function startOrder(intent: AddOrderIntent, ctx: MachineContext): TransitionResu
   }
 
   const amount = orderAmount(lines);
-  const newBalance = balance(customerId, ctx.entries, ctx.payments) + amount;
   const draft = {
     customerId,
     lines: lines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
@@ -156,7 +157,6 @@ function startOrder(intent: AddOrderIntent, ctx: MachineContext): TransitionResu
         customer: customer.name,
         itemsText,
         amount,
-        balance: newBalance,
         quantityAssumed: intent.quantityAssumed,
       }),
     ],
@@ -186,7 +186,7 @@ function answerBalance(intent: BalanceQueryIntent, ctx: MachineContext): Transit
   // Unknown or stale customer: ask again.
   return { state: IDLE, effects: [speak('repeatQuestion')] };
 }
-/** REQ-014: build confirming(payment) with a read-back showing the balance after the payment. */
+/** REQ-014: build confirming(payment) with a read-back. */
 function startPayment(intent: PaymentIntent, ctx: MachineContext): TransitionResult {
   const ref = intent.customer;
   const gated = startDisambiguation(intent, ctx) ?? startNewCustomerPrompt(intent);
@@ -203,11 +203,10 @@ function startPayment(intent: PaymentIntent, ctx: MachineContext): TransitionRes
   if (!customer || amount === null || !Number.isFinite(amount) || amount <= 0) {
     return { state: IDLE, effects: [speak('repeatQuestion')] };
   }
-  const newBalance = balance(customer.id, ctx.entries, ctx.payments) - amount;
   const pending: PendingAction = { kind: 'payment', payment: { customerId: customer.id, amount } };
   return {
     state: { name: 'confirming', pending },
-    effects: [speak('paymentReadback', { customer: customer.name, amount, balance: newBalance })],
+    effects: [speak('paymentReadback', { customer: customer.name, amount })],
   };
 }
 /** REQ-015: read back the newest active record for removal, or say there is nothing to remove. */
@@ -228,19 +227,24 @@ function startUndo(ctx: MachineContext): TransitionResult {
 }
 /** REQ-017: read back a new customer, or say it already exists (checked before any confirmation). */
 function startNewCustomer(intent: NewCustomerIntent, ctx: MachineContext): TransitionResult {
-  const name = intent.name.trim();
+  const typed = intent.name.trim();
+  const name = transliterateToRoman(typed).trim() || typed;
   if (name === '') return { state: IDLE, effects: [speak('repeatQuestion')] };
   if (customerExists(ctx.customers, name)) return { state: IDLE, effects: [speak('alreadyExists', { name })] };
-  const pending: PendingAction = { kind: 'new_customer', name };
+  const synonyms = intent.synonyms && intent.synonyms.length > 0 ? intent.synonyms : undefined;
+  const pending: PendingAction = { kind: 'new_customer', name, ...(synonyms ? { synonyms } : {}) };
   return { state: { name: 'confirming', pending }, effects: [speak('newCustomerReadback', { name })] };
 }
 /** REQ-017: read back a new menu item with its price, or say it already exists. */
 function startAddMenuItem(intent: AddMenuItemIntent, ctx: MachineContext): TransitionResult {
-  const name = intent.name.trim();
+  const typed = intent.name.trim();
+  const roman = hasDevanagari(typed) ? transliterateToRoman(typed).trim().toLowerCase() : typed;
+  const name = roman || typed;
   const price = intent.price;
   if (name === '' || !Number.isFinite(price) || price <= 0) return { state: IDLE, effects: [speak('repeatQuestion')] };
   if (menuItemExists(ctx.menu, name)) return { state: IDLE, effects: [speak('alreadyExists', { name })] };
-  const pending: PendingAction = { kind: 'add_menu_item', name, price };
+  const synonyms = intent.synonyms && intent.synonyms.length > 0 ? intent.synonyms : undefined;
+  const pending: PendingAction = { kind: 'add_menu_item', name, price, ...(synonyms ? { synonyms } : {}) };
   return { state: { name: 'confirming', pending }, effects: [speak('addMenuReadback', { name, price })] };
 }
 /** REQ-016: YES on the duplicate warning moves to the normal read-back. Null when the draft is stale. */
@@ -271,7 +275,6 @@ function duplicateToReadback(
         customer: customer.name,
         itemsText: lines.map((l) => `${l.quantity} ${l.name}`).join(', '),
         amount,
-        balance: balance(customer.id, ctx.entries, ctx.payments) + amount,
         quantityAssumed,
       }),
     ],

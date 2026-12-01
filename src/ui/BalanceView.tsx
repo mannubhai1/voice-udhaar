@@ -36,10 +36,10 @@ export function BalanceView({ customers, customerId, records }: BalanceViewProps
                     <Label en="Payment" />
                   )}
                 </div>
-                <div className="entry-amount">
+                <div className={`entry-amount ${r.kind === 'entry' ? 'entry-credit' : 'entry-payment'}`}>
                   {r.kind === 'entry' ? '+' : '−'}₹{r.record.amount}
                 </div>
-                <div className="entry-status">
+                <div className={`entry-status badge ${deleted ? 'badge-deleted' : 'badge-saved'}`}>
                   {deleted ? <Label en="deleted" /> : <Label en="saved" />}
                 </div>
               </li>

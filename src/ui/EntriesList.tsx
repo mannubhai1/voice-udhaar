@@ -53,10 +53,10 @@ export function EntriesList({ now, customers, entries, payments }: EntriesListPr
                     <Label en="Payment" />
                   )}
                 </div>
-                <div className="entry-amount">
+                <div className={`entry-amount ${isEntry ? 'entry-credit' : 'entry-payment'}`}>
                   {isEntry ? '+' : '−'}₹{r.record.amount}
                 </div>
-                <div className="entry-status">
+                <div className={`entry-status badge ${deleted ? 'badge-deleted' : 'badge-saved'}`}>
                   {deleted ? (
                     <>
                       <Label en="deleted" />

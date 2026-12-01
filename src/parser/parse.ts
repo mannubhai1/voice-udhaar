@@ -6,6 +6,7 @@ import type { Customer, Entry, MenuItem } from '../ledger/types';
 import { normalize } from './normalize';
 import { parseNumber } from './numbers';
 import { resolve } from './fuzzy';
+import { hasDevanagari, transliterateToRoman } from './translit';
 import type { FuzzyCandidate } from './fuzzy';
 import type { CustomerRef, Intent, ParsedLine, ParserContext } from './types';
 
@@ -148,6 +149,12 @@ function fullyParsed(r: SegmentResult): boolean {
   return r.lines.length > 0 && r.unmatched.length === 0;
 }
 
+/** REQ-011: an unknown name is carried in Roman letters; the Devanagari form is kept as `original`. */
+function unknownRef(spoken: string): CustomerRef {
+  if (!hasDevanagari(spoken)) return { status: 'unknown', spoken };
+  return { status: 'unknown', spoken: transliterateToRoman(spoken), original: spoken };
+}
+
 function toCustomerRef(spoken: string, candidates: FuzzyCandidate<Customer>[]): CustomerRef {
   const m = resolve(spoken, candidates);
   if ((m.kind === 'exact' || m.kind === 'fuzzy') && m.match) {
@@ -156,7 +163,7 @@ function toCustomerRef(spoken: string, candidates: FuzzyCandidate<Customer>[]): 
   if (m.kind === 'ambiguous' && m.candidates) {
     return { status: 'ambiguous', candidates: m.candidates.map((c) => c.id) };
   }
-  return { status: 'unknown', spoken };
+  return unknownRef(spoken);
 }
 
 function isKnown(ref: CustomerRef): boolean {
@@ -240,7 +247,7 @@ function parseOrder(
         const probe = items(nameTokens);
         if (probe.lines.length === 0 && !probe.sawQuantity && parseNumber(nameTokens, 0, lang) === null) {
           itemTokenLists.push(toks);
-          customer = { status: 'unknown', spoken: nameTokens.join(' ') };
+          customer = unknownRef(nameTokens.join(' '));
           ci++;
           continue;
         }
@@ -357,6 +364,10 @@ function parseNewCustomer(tokens: string[], lang: MergedLexicon): Intent | null 
   const skip = new Set(lang.connectors);
   const nameTokens = stripped.tokens.filter((t) => !skip.has(t));
   if (nameTokens.length === 0) return { kind: 'unknown', text: tokens.join(' '), reason: 'missing_customer' };
+  const spoken = nameTokens.join(' ');
+  if (hasDevanagari(spoken)) {
+    return { kind: 'new_customer', name: transliterateToRoman(spoken), synonyms: [spoken] };
+  }
   return { kind: 'new_customer', name: nameTokens.map(titleCase).join(' ') };
 }
 
@@ -382,7 +393,11 @@ function parseAddMenuItem(tokens: string[], lang: MergedLexicon): Intent | null 
   const text = tokens.join(' ');
   if (nameTokens.length === 0) return { kind: 'unknown', text };
   if (price === null || !Number.isFinite(price) || price < 1) return { kind: 'unknown', text, reason: 'missing_amount' };
-  return { kind: 'add_menu_item', name: nameTokens.join(' '), price };
+  const spoken = nameTokens.join(' ');
+  if (hasDevanagari(spoken)) {
+    return { kind: 'add_menu_item', name: transliterateToRoman(spoken).toLowerCase(), price, synonyms: [spoken] };
+  }
+  return { kind: 'add_menu_item', name: spoken, price };
 }
 
 /** REQ-013: "Rohan kitna baaki", "balance for Rohan", or the Devanagari equivalent. Null when no balance phrase is present. */

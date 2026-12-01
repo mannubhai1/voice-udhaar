@@ -10,13 +10,13 @@ const num = fc.oneof(fc.integer({ min: 0, max: 10_000_000 }), fc.integer({ min: 
 
 // Every param each reply key takes (mirrors ReplyParams). Keys with no params map to {}.
 const PARAM_ARBS: Record<ReplyKeyName, fc.Arbitrary<Record<string, string | number>>> = {
-  orderReadback: fc.record({ customer: text, itemsText: text, amount: num, balance: num }),
+  orderReadback: fc.record({ customer: text, itemsText: text, amount: num }),
   quantityAssumed: fc.constant({}),
   rejected: fc.constant({}),
   repeatQuestion: fc.constant({}),
   listening: fc.constant({}),
   balanceReply: fc.record({ customer: text, balance: num }),
-  paymentReadback: fc.record({ customer: text, amount: num, balance: num }),
+  paymentReadback: fc.record({ customer: text, amount: num }),
   duplicateWarning: fc.record({ customer: text, minutes: num }),
   undoEntryReadback: fc.record({ customer: text, itemsText: text, amount: num }),
   undoPaymentReadback: fc.record({ customer: text, amount: num }),
@@ -70,7 +70,7 @@ describe('REQ-012', () => {
     const note = renderReply('quantityAssumed');
     fc.assert(
       fc.property(PARAM_ARBS.orderReadback, fc.boolean(), (p, qa) => {
-        const params = { ...(p as { customer: string; itemsText: string; amount: number | string; balance: number | string }), quantityAssumed: qa };
+        const params = { ...(p as { customer: string; itemsText: string; amount: number | string }), quantityAssumed: qa };
         const out = renderReply('orderReadback', params);
         expect(out.text.includes(note.text)).toBe(qa);
         expect(out.spoken.includes(note.spoken)).toBe(qa);

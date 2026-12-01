@@ -39,7 +39,7 @@ Other commands:
 
 ## 60-second demo
 
-Each phrase can be spoken, typed, or tapped from the "Try saying" list (`src/ui/TryList.tsx`). Orders, payments, undo and setup commands are read back first and only saved after you confirm, for example with "yes" (or "haan") to confirm and "no" (or "nahi") to cancel, or with the Yes and No buttons.
+Each phrase can be spoken, typed, or tapped from the "Try saying" list (`src/ui/TryList.tsx`). Read-backs say only what is being saved (for example "Rohan, 2 shikanji, ₹60. Is that right?" or "Rohan paid ₹200. Is that right?") and never speak the running balance. The balance is spoken and shown only when you ask for it (step 3). Orders, payments, undo and setup commands are read back first and only saved after you confirm, for example with "yes" (or "haan") to confirm and "no" (or "nahi") to cancel, or with the Yes and No buttons.
 
 1. **Order**: "Aman ke naam pe 3 shikanji add karo". Aman is charged 3 x 30 = 90.
 2. **Order, English**: "Add 2 sandwich for Priya".

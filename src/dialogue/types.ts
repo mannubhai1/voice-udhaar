@@ -31,8 +31,8 @@ export type PendingAction =
     }
   | { kind: 'payment'; payment: PaymentDraft }
   | { kind: 'undo'; target: RecordRef }
-  | { kind: 'new_customer'; name: string; thenResume?: Intent }
-  | { kind: 'add_menu_item'; name: string; price: number }
+  | { kind: 'new_customer'; name: string; synonyms?: string[]; thenResume?: Intent }
+  | { kind: 'add_menu_item'; name: string; price: number; synonyms?: string[] }
   | { kind: 'low_confidence'; heard: string };
 
 /** Exactly four state names (REQ-021.1). */

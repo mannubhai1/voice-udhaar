@@ -97,12 +97,24 @@ export default function App({ deps }: AppProps = {}) {
 
   return (
     <main className="app">
-      <StatusBanner micNotice={app.micNotice} noEnglishVoice={app.noEnglishVoice} />
+      <div className="col-banner">
+        <StatusBanner micNotice={app.micNotice} noEnglishVoice={app.noEnglishVoice} />
+      </div>
       <header className="app-header">
-        <h1>
-          <Label en="Voice Udhaar" />
-        </h1>
+        <span className="app-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <rect x="12" y="4" width="8" height="15" rx="4" fill="currentColor" />
+            <path d="M7 15a9 9 0 0 0 18 0M16 24v4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+          </svg>
+        </span>
+        <div className="app-brand">
+          <h1>
+            <Label en="Voice Udhaar" />
+          </h1>
+          <p className="app-subtitle">Speak or type, and your ledger keeps itself</p>
+        </div>
       </header>
+      <div className="col-main">
       <TypedInput onSubmit={app.submitText} waiting={waiting} />
       <Transcript interim={app.interimTranscript} final={app.finalTranscript} />
       {app.resetNotice && !noticeDismissed && <ResetNotice onDismiss={() => setNoticeDismissed(true)} />}
@@ -133,12 +145,19 @@ export default function App({ deps }: AppProps = {}) {
       {app.records && (
         <BalanceView customers={ledger.customers} customerId={app.records.customerId} records={app.records.records} />
       )}
-      <EntriesList now={now} customers={ledger.customers} entries={ledger.entries} payments={ledger.payments} />
-      <TryList onSubmit={app.submitText} />
+      </div>
+      <aside className="col-side">
+        <EntriesList now={now} customers={ledger.customers} entries={ledger.entries} payments={ledger.payments} />
+      </aside>
+      <div className="col-try">
+        <TryList onSubmit={app.submitText} />
+      </div>
       <MicButton listening={state.name === 'listening'} disabled={app.speaking} onTap={app.micTap}>
         <LanguageToggle value={app.speechLang} onChange={app.setSpeechLang} />
       </MicButton>
-      <ResetButton onReset={app.resetDemo} />
+      <div className="col-reset">
+        <ResetButton onReset={app.resetDemo} />
+      </div>
     </main>
   );
 }
